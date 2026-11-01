@@ -134,6 +134,11 @@ Code.exe --user-data-dir <tmp>\u --extensions-dir <tmp>\e ^
 
 Ещё второй экземпляр не стартует, пока VS Code держит мьютекс обновления
 (`Code is currently being updated`) — тогда тест ждёт перезапуска редактора.
+Строка `Error mutex already exists` в stderr — не то же самое: 02.11.2026 она была, а
+тест прошёл. У `Start-Process -PassThru` с `-RedirectStandardOutput` поле `ExitCode`
+тогда осталось пустым, так что итог смотреть по выводу: строка
+`интеграционный тест: OK (…)` (её печатает последний шаг теста) и
+`Extension host … exited with code: 0`.
 
 ## Сборка пакета
 
