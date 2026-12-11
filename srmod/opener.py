@@ -39,7 +39,8 @@ def is_ct_table_file(path, name):
     """<name>.txt с одними строками 'N=текст' — таблица CT-ключей, артефакт
     сборки RScript (авторы кладут её куда попало, напр. CFG/Rus/): тексты уже
     в Lang.dat, при пересборке rsmc пишет свою."""
-    if path.stem.lower() != name.lower() or path.suffix.lower() != '.txt':
+    modern = path.stem.lower() == name.lower() + '_dialogs'
+    if (path.stem.lower() != name.lower() and not modern) or path.suffix.lower() != '.txt':
         return False
     try:
         from .build import _decode_datnik
@@ -47,7 +48,7 @@ def is_ct_table_file(path, name):
     except Exception:
         return False
     lines = [ln for ln in text.splitlines() if ln.strip()]
-    return bool(lines) and all(re.match(r'^\d+=', ln.strip()) for ln in lines)
+    return (bool(lines) or modern) and all(re.match(r'^\d+=', ln.strip()) for ln in lines)
 
 
 def _log(msg):
@@ -482,7 +483,7 @@ def script_roundtrip_ok(cfg, name, entry_rsm, orig_scr, orig_lang_text):
             run_rsmc(cfg, entry_rsm, tmp_scr, lang_txt=None)
             ta = ct_table_from_lang(orig_lang_text, name) if orig_lang_text else None
             from .rebuild import _read_ct_table
-            tb = _read_ct_table(tmp_scr.with_suffix('.txt'))
+            tb = _read_ct_table(tmp_scr)
             good, _ = compare_scr(cfg, name, orig_scr, tmp_scr, ta, tb,
                                   msgs.append)
         return good, '' if good else (msgs[-1].strip() if msgs else 'DIFF'), tb

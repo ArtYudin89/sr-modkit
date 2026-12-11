@@ -67,10 +67,10 @@ def build_parser():
                        help='дополнительный язык (можно повторять); по умолчанию только primary')
     p_new.add_argument('--force', action='store_true', help='скаффолдить даже в непустой каталог')
 
-    p_lint = sub.add_parser('lint', help='статические проверки .rsm (грабли rsmc + сверка со схемой языка)')
+    p_lint = sub.add_parser('lint', help='проверки исходников: .rsm, .rson, датники, ресурсы и зависимости')
     p_lint.add_argument('project', nargs='?', help='каталог мода (по умолчанию cwd)')
     p_lint.add_argument('--no-dsl', action='store_true',
-                        help='без сверки деклараций с data/rsm-dsl.json (только грабли rsmc)')
+                        help='без сверки деклараций .rsm с data/rsm-dsl.json (остальные проверки сохраняются)')
 
     p_watch = sub.add_parser('watch', help='пересобирать при изменении исходников')
     p_watch.add_argument('project', nargs='?', help='каталог мода (по умолчанию cwd)')

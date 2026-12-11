@@ -130,5 +130,5 @@ def verify_gate(cfg):
         diff = _first_diff(da, db) or 'расхождение вне сравниваемых полей'
         print(f'DIFF: {name}')
         print(f'  {diff}')
-        print('  (используй --engine rson для сборки этого мода, пока не заведён issue rsmc)')
+        print('  (собирай этот мод с "script.engine": "scr" в srmod.json или напрямую через RScript, пока не заведён issue rsmc)')
         return 1

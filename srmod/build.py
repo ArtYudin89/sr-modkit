@@ -510,7 +510,7 @@ def check_secondary_lang_keys(staged, primary, name, ct_table, log):
             log(f'  ! {lang}: перевод скрипта {name} не совпадает с таблицей '
                 f'этой сборки НИ ОДНИМ ключом — в игре {lang} останется без '
                 f'текста. Перенесите перевод на номера из '
-                f'build/DATA/Script/{name}.txt или соберите мод веткой engine=scr.')
+                f'файла таблицы CT в build/DATA/Script/ или соберите мод веткой engine=scr.')
             continue
         stale, missing = len(keys - fresh), len(fresh - keys)
         if stale:
@@ -520,13 +520,18 @@ def check_secondary_lang_keys(staged, primary, name, ct_table, log):
             log(f'  {lang}: без перевода {missing} реплик(и) из {len(fresh)}')
 
 
+def rsmc_table_paths(out_scr):
+    """Таблица текстов rsmc 4.15f, затем прежнее имя из 4.14f."""
+    return (out_scr.with_name(out_scr.stem + '_dialogs.txt'), out_scr.with_suffix('.txt'))
+
+
 def run_rsmc(cfg, entry, out_scr, lang_txt, timeout=60):
     rsmc = cfg.tool('rsmc')
     if not rsmc:
         raise BuildError('rsmc не найден (config/автодетект)')
     out_scr.parent.mkdir(parents=True, exist_ok=True)
-    if lang_txt is not None and lang_txt.resolve() == out_scr.with_suffix('.txt').resolve():
-        raise BuildError('--lang-txt не должен указывать на файл с тем же стемом, что -o '
+    if lang_txt is not None and lang_txt.resolve() in [p.resolve() for p in rsmc_table_paths(out_scr)]:
+        raise BuildError('--lang-txt не должен указывать на файл таблицы рядом с -o '
                           '(rsmc пишет туда таблицу CT-ключей и затрёт язык)')
     args = [str(rsmc), 'build', str(entry), '-o', str(out_scr)]
     if lang_txt is not None:
@@ -802,7 +807,7 @@ def build(cfg, verbose=True):
                 from .rebuild import _read_ct_table
                 check_secondary_lang_keys(
                     staged, primary, s['name'],
-                    _read_ct_table(s['out_scr'].with_suffix('.txt')), log)
+                    _read_ct_table(s['out_scr']), log)
 
         lang_dats = {}
         for lang, txt_path in staged.items():

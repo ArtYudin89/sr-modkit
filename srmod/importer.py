@@ -46,7 +46,7 @@ def import_rson(cfg, rson_path, name=None, keep_source=True):
 
     kept_rson = None
     if keep_source:
-        # Нужен srmod verify --gate: сборка --engine rson требует исходный .rson,
+        # Нужен srmod verify --gate: сверка rsmc против RScript требует исходный .rson,
         # а не производится обратно из .rsm автоматически (docs/STAGE0.md, г).
         kept_rson = script_dir / f'{name}.import.rson'
         shutil.copy2(rson_path, kept_rson)

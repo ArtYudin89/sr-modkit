@@ -1,0 +1,11 @@
+{
+  "source": "ArtYudin89/sr-lab",
+  "revision": "49532303eb63afeb55d513a4d54948e278fc7eb1",
+  "files": {
+    "lexer.py": "cf35047b8949cc7176b41da1e9fbabae0a72bed96280e2ff45257ebcf64ef47d",
+    "rsongraph.py": "cee2a6c83b33f104d977d88c7b5bfd4ca4f8bd3dcde3ac66fc2a49265811aef3",
+    "source.py": "db052aaa3fed62ae5ccb3d2b8de1d17a5bf73b63537fe2c6712e696e13f92c86",
+    "rsonscr.py": "3978ebd5b280a4050526a5f82c2a2004e4c524310626161240004bed13e24764",
+    "checks.py": "25baca87d462d278fd7f200207acba0598475f89b5b66def5d4ac65e94d4978b"
+  }
+}

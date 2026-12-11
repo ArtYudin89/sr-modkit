@@ -17,7 +17,7 @@ TOOL_KEYS = ('rsmc', 'rscript', 'blockpar', 'game', 'decompiler')
 # подчёркивании — см. project_scr_decompiler. Оба каталога всё равно проверяются
 # для КАЖДОГО инструмента по отдельности, порядок влияет лишь при совпадении.
 _SIBLINGS = ('rson-decompiler', 'rson_decompiler')
-_RSCRIPT_ORDER = ('RScript_4.14f', 'RScript_4.13f', 'RScript_4.12f',
+_RSCRIPT_ORDER = ('RScript_4.15f', 'RScript_4.14f', 'RScript_4.13f', 'RScript_4.12f',
                    'RScript_4.10f', 'RScript_4.5f')
 _BLOCKPAR_ORDER = ('BlockParEditor_1.9', 'BlockParEditor_2.0')
 

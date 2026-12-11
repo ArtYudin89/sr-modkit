@@ -17,5 +17,9 @@ Homepage = "https://github.com/ArtYudin89/sr-modkit"
 [project.scripts]
 srmod = "srmod.cli:main"
 
-[tool.setuptools]
-packages = ["srmod"]
+[tool.setuptools.packages.find]
+include = ["srmod*"]
+
+[tool.setuptools.package-data]
+"srmod.vendor.srscript" = ["NOTICE.md", "_vendored.json"]
+"srmod.vendor.srblockpar" = ["LICENSE", "README.md", "_vendored.json", "docs/*.md"]

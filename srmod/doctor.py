@@ -5,6 +5,7 @@
 (см. docs/STAGE0.md, (в)). rsmc.exe — обычная консольная программа без модалок,
 поэтому пробуется прямым запуском без аргументов.
 """
+import hashlib
 import subprocess
 import sys
 import json
@@ -90,6 +91,57 @@ def probe_srblockpar():
     return f'{srblockpar.__version__} — свой разбор .dat{source}'
 
 
+_SRSCRIPT_EXACT = ('lexer.py', 'rsongraph.py')
+
+
+def probe_srscript():
+    """Проверить встроенную копию srmod/vendor/srscript: импорт, штамп, .gitattributes и свежесть."""
+    try:
+        from .vendor import srscript
+    except Exception as e:
+        return f'НЕ ПОДКЛЮЧИЛСЯ: {e}'
+    root = Path(srscript.__file__).parent
+    stamp = root / '_vendored.json'
+    if not stamp.exists():
+        return 'ПРЕДУПРЕЖДЕНИЕ: нет _vendored.json'
+    try:
+        info = json.loads(stamp.read_text(encoding='utf-8'))
+    except Exception as e:
+        return f'ПРЕДУПРЕЖДЕНИЕ: _vendored.json не читается ({e})'
+
+    rev = (info.get('revision') or '?')[:7]
+    files = info.get('files') or {}
+    issues = []
+
+    gitattr = root / '.gitattributes'
+    if not gitattr.exists() or '-text' not in gitattr.read_text(encoding='utf-8', errors='replace'):
+        issues.append('нет .gitattributes с -text')
+
+    for name in _SRSCRIPT_EXACT:
+        want = files.get(name)
+        p = root / name
+        if not p.exists():
+            issues.append(f'нет {name}')
+        elif want and hashlib.sha256(p.read_bytes()).hexdigest() != want:
+            issues.append(f'{name} разошёлся со штампом')
+
+    # Если рядом есть исходный sr-lab/srscript — проверить, не обновились ли оригиналы.
+    upstream = Path(__file__).resolve().parents[2] / 'sr-lab' / 'srscript'
+    if upstream.is_dir():
+        stale = []
+        for name, want in files.items():
+            src = upstream / name
+            if src.is_file() and hashlib.sha256(src.read_bytes()).hexdigest() != want:
+                stale.append(name)
+        if stale:
+            issues.append(f'устарело относительно sr-lab ({", ".join(sorted(stale))})')
+
+    base = f'копия из sr-lab {rev}'
+    if issues:
+        return f'{base} — ПРЕДУПРЕЖДЕНИЕ: {"; ".join(issues)}'
+    return f'{base} — OK'
+
+
 def _sniff_encoding(data):
     if data[:2] == BOM_UTF16LE:
         return 'utf-16le+bom'
@@ -158,6 +210,7 @@ def run_doctor(cfg):
     print(f'  rscript:  {probe_rscript(cfg.tool("rscript"), cfg.tool("decompiler"))}')
     print(f'  blockpar: {probe_blockpar(cfg.tool("blockpar"))}')
     print(f'  srblockpar: {probe_srblockpar()}')
+    print(f'  srscript:   {probe_srscript()}')
 
     print()
     print('== Проект ==')

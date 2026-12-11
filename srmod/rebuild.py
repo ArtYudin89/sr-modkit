@@ -16,15 +16,17 @@
 import re
 from pathlib import Path
 
-from .build import BuildError, build as run_build, project_scripts
+from .build import BuildError, build as run_build, project_scripts, rsmc_table_paths
 from .opener import dat_to_text, is_ct_table_file, split_top_sections
 from .verify import (HEADER_SKIP, POS_KEYS, _decompile, _first_diff,
                      _import_decompiler, _norm_ws, _strip)
 
 
 def _read_ct_table(path):
-    """DATA/Script/<Name>.txt: 'N=текст' (UTF-16LE+BOM). -> dict."""
-    if not path.exists():
+    """Таблица 'N=текст' или .scr, рядом с которым rsmc записал таблицу."""
+    if path.suffix.lower() == '.scr':
+        path = next((p for p in rsmc_table_paths(path) if p.exists()), None)
+    if path is None or not path.exists():
         return None
     raw = path.read_bytes()
     if raw[:2] == b'\xff\xfe':
@@ -253,14 +255,15 @@ def verify_rebuild(cfg, original_dir):
     for n in names:
         ta = ct_table_from_lang(orig_lang_text, n) if orig_lang_text else None
         tb = ct_table_from_lang(new_lang_text, n) if new_lang_text else None
-        ta = ta or _read_ct_table(original_dir / 'DATA' / 'Script' / f'{n}.txt')
-        tb = tb or _read_ct_table(build_dir / 'DATA' / 'Script' / f'{n}.txt')
+        ta = ta or _read_ct_table(original_dir / 'DATA' / 'Script' / f'{n}.scr')
+        tb = tb or _read_ct_table(build_dir / 'DATA' / 'Script' / f'{n}.scr')
         tables[n] = (ta, tb)
 
     ok = True
     scr_matched = True
     scr_rels = {f'data/script/{n.lower()}.scr': n for n in names}
-    ct_rels = {f'data/script/{n.lower()}.txt': n for n in names}
+    ct_rels = {f'data/script/{n.lower()}{suffix}.txt': n
+               for n in names for suffix in ('', '_dialogs')}
     # .scr сравниваем первыми: от их исхода зависит трактовка Lang.dat.
     order = sorted(set(orig_files) | set(new_files),
                    key=lambda r: (r not in scr_rels, r))
