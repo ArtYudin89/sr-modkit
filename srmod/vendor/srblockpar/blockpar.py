@@ -129,7 +129,9 @@ class Block(object):
                                     ("entries", entry.block.to_dict())))
             else:
                 item = OrderedDict((("kind", "text"), ("comment", entry.comment)))
-            if self.sorted_index and entry.kind != KIND_TEXT:
+                if entry.name:
+                    item["name"] = entry.name
+            if self.sorted_index:
                 item["group"] = [entry.group_index, entry.group_count]
             if entry.comment and entry.kind != KIND_TEXT:
                 item["comment"] = entry.comment
@@ -324,7 +326,7 @@ def from_dict(entries, sorted_index=True):
             entry = Entry(KIND_BLOCK, item.get("name", ""), block=child,
                           comment=item.get("comment", ""))
         elif kind == "text":
-            entry = Entry(KIND_TEXT, comment=item.get("comment", ""))
+            entry = Entry(KIND_TEXT, item.get("name", ""), comment=item.get("comment", ""))
         else:
             raise BlockParError("незнакомый вид записи: %r" % (kind,))
         entry.group_index, entry.group_count = group[0], group[1]

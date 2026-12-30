@@ -198,7 +198,7 @@ def _try_frame(raw, base, seed_key):
     return plain, seed
 
 
-def unpack(raw):
+def unpack(raw, max_size=zl.MAX_UNWRAP_SIZE):
     """Снять оболочку. Перебирает обе рамки и оба ключа, опора — сумма."""
     if len(raw) < 16:
         raise DatError("файл слишком мал для .dat")
@@ -210,7 +210,7 @@ def unpack(raw):
             if found is None:
                 continue
             plain, seed = found
-            body, signature = zl.unwrap(plain)
+            body, signature = zl.unwrap(plain, max_size=max_size)
             checksum_ok = False
             if base == 8:
                 checksum_ok = outer_checksum(raw[8:]) == struct.unpack_from("<I", raw, 4)[0]
@@ -218,11 +218,13 @@ def unpack(raw):
     raise DatError("ни одна из рамок не сошлась по контрольной сумме — это не датник игры")
 
 
-def pack(payload, kind=KIND_BLOCK, seed=DEFAULT_SEED, outer=True, signature=zl.DEFAULT_SIGNATURE):
+def pack(payload, kind=KIND_BLOCK, seed=DEFAULT_SEED, outer=True, signature=zl.DEFAULT_SIGNATURE,
+         max_size=zl.MAX_UNWRAP_SIZE):
     """Сложить файл обратно. По умолчанию с внешним заголовком — как у игры."""
     if kind not in SEED_KEYS:
         raise DatError("незнакомый вид датника: %s" % kind)
-    blob = zl.wrap(payload, signature)
+    seed = _signed(seed)
+    blob = zl.wrap(payload, signature, max_size=max_size)
     crc = zlib.crc32(blob) & 0xFFFFFFFF
     body = struct.pack("<II", crc, (seed ^ SEED_KEYS[kind]) & 0xFFFFFFFF) + apply_cipher(blob, seed)
     if not outer:

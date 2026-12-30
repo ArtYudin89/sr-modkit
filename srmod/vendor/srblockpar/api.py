@@ -47,20 +47,21 @@ def kind_for_name(path):
     return datfile.KIND_DATA if name == CACHE_NAME else datfile.KIND_BLOCK
 
 
-def read_dat(path):
+def read_dat(path, max_size=datfile.zl.MAX_UNWRAP_SIZE):
     """Прочитать .dat. Вид дерева определяется по подошедшему ключу, не по имени."""
     with open(path, "rb") as handle:
         raw = handle.read()
-    container = datfile.unpack(raw)
+    container = datfile.unpack(raw, max_size=max_size)
     tree = blockpar.read_tree(container.payload, FLAVORS[container.kind])
     return DatDocument(tree, container, path)
 
 
-def write_dat(path, tree, kind=None, seed=datfile.DEFAULT_SEED, outer=True):
+def write_dat(path, tree, kind=None, seed=datfile.DEFAULT_SEED, outer=True,
+              signature=datfile.zl.DEFAULT_SIGNATURE, max_size=datfile.zl.MAX_UNWRAP_SIZE):
     """Собрать .dat. Вид дерева по умолчанию — по имени файла."""
     kind = kind or kind_for_name(path)
     payload = blockpar.write_tree(tree, FLAVORS[kind])
-    data = datfile.pack(payload, kind, seed, outer)
+    data = datfile.pack(payload, kind, seed, outer, signature=signature, max_size=max_size)
     folder = os.path.dirname(str(path))
     if folder and not os.path.isdir(folder):
         os.makedirs(folder)
@@ -103,8 +104,11 @@ def read_json(path):
     entries = document["entries"] if isinstance(document, dict) else document
     sorted_index = True
     if isinstance(document, dict):
-        container = document.get("container") or {}
-        sorted_index = container.get("kind", datfile.KIND_BLOCK) == datfile.KIND_BLOCK
+        if "sorted" in document and isinstance(document["sorted"], bool):
+            sorted_index = document["sorted"]
+        else:
+            container = document.get("container") or {}
+            sorted_index = container.get("kind", datfile.KIND_BLOCK) == datfile.KIND_BLOCK
     return blockpar.from_dict(entries, sorted_index)
 
 
