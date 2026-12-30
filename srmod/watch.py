@@ -70,19 +70,25 @@ def run_watch(cfg, build_fn, interval=1.0, once=False):
     """build_fn() -> вызывается при первом запуске и на каждое изменение;
     должен бросать buildmod.BuildError на провал (ловим и печатаем, не падаем)."""
     root = cfg.root
-    state = load_state(root)
-    cur, (added, removed, modified) = changed_since(root, state)
+    cur = hash_sources(root)
     print(f'watch: {root} ({len(cur)} исходник(ов))')
 
-    def do_build():
+    # Суммы последней попытки сборки (удачной или нет) держим в памяти цикла,
+    # чтобы после ошибки не пересобирать один и тот же сломанный код каждый тик.
+    # В .srmod/state.json по-прежнему пишем только последнее успешное состояние.
+    last_tried = {}
+
+    def do_build(snapshot):
+        nonlocal last_tried
+        last_tried = snapshot
         try:
             build_fn()
-            save_state(root, hash_sources(root))
+            save_state(root, snapshot)
             print('OK: собрано')
         except Exception as e:  # noqa: BLE001 - watch не должен падать целиком
             print(f'error: {e}')
 
-    do_build()
+    do_build(cur)
     if once:
         return
 
@@ -90,10 +96,12 @@ def run_watch(cfg, build_fn, interval=1.0, once=False):
         while True:
             time.sleep(interval)
             new_hashes = hash_sources(root)
-            state = load_state(root)
-            if new_hashes != state.get('hashes', {}):
-                changed = sorted(set(new_hashes) ^ set(state.get('hashes', {})))
+            if new_hashes != last_tried:
+                changed = sorted(
+                    k for k in (set(new_hashes) | set(last_tried))
+                    if new_hashes.get(k) != last_tried.get(k)
+                )
                 print(f'изменилось: {", ".join(changed) or "(содержимое)"}')
-                do_build()
+                do_build(new_hashes)
     except KeyboardInterrupt:
         print('watch: остановлено')
